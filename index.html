@@ -69,11 +69,11 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
   <style>
   .info{display:grid;gap:22px}
   .now{color:var(--mut);font-weight:700;font-size:14px}
-  .song{font-size:clamp(30px,4.6vw,48px);overflow-wrap:anywhere}
-  .artist{font-size:20px;color:var(--mut);margin-top:6px}
-  .stats{display:flex;gap:28px;flex-wrap:wrap;padding-block:18px;border-block:1px solid var(--line)}
-  .stats div{display:grid}.stats b{font-family:Unbounded,sans-serif;font-size:28px;line-height:1.1}.stats small{color:var(--mut);font-size:14px}
-  .vol{display:flex;align-items:center;gap:14px}
+  .song{font-size:clamp(30px,4.6vw,48px);overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .song.long{font-size:clamp(24px,3.4vw,36px)}
+  .song.xlong{font-size:clamp(20px,2.6vw,28px);line-height:1.15}
+  .artist{font-size:20px;color:var(--mut);margin-top:6px;overflow-wrap:break-word}
+  .vol{display:flex;align-items:center;gap:14px;padding-top:22px;border-top:1px solid var(--line)}
   .vol button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center}
   .vol svg{width:20px;height:20px}
   input[type=range]{flex:1;accent-color:var(--red);height:44px}
@@ -85,11 +85,6 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
       <div class="now">Сейчас в эфире</div>
       <h1 class="song" id="song">Прямой эфир</h1>
       <div class="artist" id="artist">Нажми play, чтобы слушать</div>
-    </div>
-    <div class="stats">
-      <div><b id="lis">—</b><small>слушают сейчас</small></div>
-      <div><b id="time">00:00</b><small>ты слушаешь</small></div>
-      <div><b id="kbps">—</b><small>качество, kbps</small></div>
     </div>
     <div class="vol">
       <button id="mute" aria-label="Выключить звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
@@ -134,6 +129,8 @@ const STREAM = ICE ? base + CONFIG.mount : `https://myradio24.org/${CONFIG.login
 const STATUS = ICE ? base + '/status-json.xsl' : `https://myradio24.com/users/${CONFIG.login}/status.json`;
 const stage = $('stage');
 const demo = ICE ? base.includes('ИМЯ-ПК') : CONFIG.login === "LOGIN";
+// проверка вёрстки без эфира: index.html?test=Исполнитель - Название
+const TEST = new URLSearchParams(location.search).get('test');
 
 $('name').textContent = $('foot').textContent = CONFIG.name;
 document.title = CONFIG.name + ' — прямой эфир';
@@ -145,7 +142,7 @@ $('ring').innerHTML = Array.from({length: 48}, (_, i) =>
 
 const audio = new Audio();
 audio.preload = 'none';
-let want = false, retry = 0, retryT, started = 0, tick;
+let want = false, retry = 0, retryT;
 
 const store = {get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const vol = $('volume');
@@ -170,7 +167,6 @@ function stop(){
   want = false; clearTimeout(retryT);
   audio.pause(); audio.removeAttribute('src'); audio.load();
   set('playing', false); set('loading', false); msg('');
-  clearInterval(tick);
 }
 $('play').addEventListener('click', () => (want ? stop() : start()));
 document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body){ e.preventDefault(); $('play').click(); } });
@@ -178,8 +174,6 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target =
 audio.addEventListener('playing', () => {
   retry = 0; set('loading', false); set('playing', true); msg('');
   $('play').setAttribute('aria-label', 'Пауза');
-  if (!started) started = Date.now();
-  clearInterval(tick); tick = setInterval(drawTime, 1000);
 });
 audio.addEventListener('pause', () => { $('play').setAttribute('aria-label', 'Слушать'); });
 function reconnect(){
@@ -193,15 +187,11 @@ audio.addEventListener('error', reconnect);
 audio.addEventListener('ended', reconnect);
 audio.addEventListener('stalled', () => { if (want) setTimeout(() => { if (want && audio.readyState < 3) reconnect(); }, 8000); });
 
-function drawTime(){
-  const s = Math.floor((Date.now() - started) / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-  $('time').textContent = (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-}
-
-/* статус станции: трек, обложка, слушатели */
+/* статус станции: трек, обложка */
 let lastSong = '';
 async function poll(){
-  if (demo){ show({online: 1, song: 'Название трека', artist: 'Исполнитель', songtitle: 'Название трека', listeners: 12, kbps: 192}); return; }
+  if (demo){ show({online: 1, song: 'Название трека', artist: 'Исполнитель', songtitle: 'Название трека'}); return; }
+  if (TEST !== null){ show(fromIcecast({icestats: {source: {listenurl: CONFIG.mount, title: TEST}}})); return; }
   try {
     const r = await fetch(STATUS, {cache: 'no-store'});
     if (!r.ok) throw 0;
@@ -213,20 +203,32 @@ function fromIcecast(d){
   const s = d.icestats && d.icestats.source;
   const list = s ? (Array.isArray(s) ? s : [s]) : [];
   const src = list.find(x => String(x.listenurl || '').endsWith(CONFIG.mount)) || list[0];
-  if (!src) return {online: 0, listeners: 0};
-  let artist = src.artist || '', title = String(src.title || '');
-  if (!artist && title.includes(' - ')) [artist, title] = [title.slice(0, title.indexOf(' - ')), title.slice(title.indexOf(' - ') + 3)];
-  return {online: 1, artist, songtitle: title, song: title, listeners: src.listeners, kbps: src.bitrate || src['ice-bitrate'] || ''};
+  if (!src) return {online: 0};
+  // Icecast 2.5 кладёт данные от DJin в source.metadata (x_icy_title / x_icy_artist), а title оставляет null
+  const m = src.metadata || {};
+  const mArtist = m.x_icy_artist || m.artist || src.artist;
+  const mTitle = m.x_icy_title || m.title || src.title || src['display-title'] || src.yp_currently_playing;
+  const t = mArtist ? {artist: clean(mArtist), title: clean(mTitle)} : parseTrack(mTitle);
+  return {online: 1, artist: t.artist, songtitle: t.title, song: t.title};
+}
+/* «Исполнитель - Название» → {artist, title}; убирает путь, расширение файла и номер дорожки */
+function clean(s){ return String(s || '').replace(/[\s_]+/g, ' ').trim(); }
+function parseTrack(raw){
+  let s = clean(raw).replace(/^.*[\\/]/, '').replace(/\.(mp3|wav|flac|ogg|m4a|aac|wma)$/i, '').replace(/^\d{1,3}\s*[.)\-–]\s+/, '');
+  const m = s.match(/\s+[-–—]\s+/);
+  if (!m) return {artist: '', title: s};
+  return {artist: s.slice(0, m.index).trim(), title: s.slice(m.index + m[0].length).trim()};
 }
 function show(d){
   const on = +d.online === 1;
   $('air').classList.toggle('on', on);
   $('airTxt').textContent = on ? 'В эфире' : 'Эфир на паузе';
-  $('lis').textContent = d.listeners ?? '—';
-  if (d.kbps) $('kbps').textContent = d.kbps;
   const title = d.songtitle || d.song || 'Прямой эфир';
   const artist = d.songtitle ? (d.artist || '') : '';
-  $('song').textContent = title;
+  const song = $('song');
+  song.textContent = title; song.title = title;
+  song.classList.toggle('long', title.length > 24 && title.length <= 45);
+  song.classList.toggle('xlong', title.length > 45);
   $('artist').textContent = artist || CONFIG.name;
   const img = d.img ? (/^https?:/.test(d.img) ? d.img : 'https://myradio24.com/' + String(d.img).replace(/^\//, '')) : '';
   $('cover').style.backgroundImage = img ? `url("${img.replace(/"/g, '%22')}")` : '';
