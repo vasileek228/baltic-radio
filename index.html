@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BALTIC RADIO — прямой эфир</title>
+<title>RADIO BALTIC — прямой эфир</title>
 <!-- приложение на главном экране (PWA) -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#f3ece4" media="(prefers-color-scheme: light)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="BALTIC RADIO">
+<meta name="apple-mobile-web-app-title" content="RADIO BALTIC">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="Сайт интернет-радио с плеером прямого эфира. Большая кнопка воспроизведения в центре вращающейся пластинки, название текущего трека, обложка, число слушателей и громкость. Тёмная тема в цветах студийной лампы «В эфире». Похоже на страницу онлайн-радиостанции.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -124,14 +124,14 @@ footer{padding-block:22px;color:var(--mut);font-size:14px;border-top:1px solid v
       <button class="install" id="install" hidden>Установить приложение</button>
       <p class="how" id="how" hidden></p></div></div>
 </div></section>
-<footer><div class="wrap"><span id="foot">BALTIC RADIO</span> · прямой эфир</div></footer>
+<footer><div class="wrap"><span id="foot">RADIO BALTIC</span> · прямой эфир</div></footer>
 
 <script>
 {
 /* ====== НАСТРОЙКИ: поменяй только это ====== */
 const CONFIG = {
   server: "icecast",                      // "icecast" — свой бесплатный сервер, или "myradio24"
-  url: "https://jd-2.tail2ea7e3.ts.net",  // icecast: адрес из Tailscale Funnel
+  url: "https://vasileek-pc-2.tail2ea7e3.ts.net/",  // icecast: адрес из Tailscale Funnel
   mount: "/live",                         // icecast: точка монтирования
   login: "LOGIN",                         // myradio24: логин станции
   name: "BALTIC RADIO",                   // название радио
