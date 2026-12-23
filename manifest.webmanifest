@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "BALTIC RADIO",
-  "short_name": "BALTIC RADIO",
-  "description": "Интернет-радио BALTIC RADIO: прямой эфир 24/7.",
+  "name": "RADIO BALTIC",
+  "short_name": "RADIO BALTIC",
+  "description": "Интернет-радио RADIO BALTIC: прямой эфир 24/7.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
